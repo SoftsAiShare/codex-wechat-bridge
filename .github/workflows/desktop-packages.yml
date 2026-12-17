@@ -1,0 +1,79 @@
+name: Ubuntu and macOS packages
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: Draft GitHub release ID for the checked-out commit
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - run: npm ci --ignore-scripts
+      - run: npm run check:release
+      - run: bash scripts/posix/build.sh
+      - if: runner.os == 'Linux'
+        run: |
+          if ! /usr/bin/python3 -c 'from gi.repository import Gio' || ! command -v dbus-run-session; then
+            sudo apt-get update
+            sudo apt-get install -y python3-gi dbus-daemon
+          fi
+      - run: bash scripts/posix/smoke.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            dist/CodexWeChatBridge-*-macos-arm64.zip
+            dist/CodexWeChatBridge-*-ubuntu-x64.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  attach:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: packages
+      - name: Attach verified builds to draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")
+          jq -e --arg sha "$GITHUB_SHA" '.draft and .target_commitish == $sha' <<< "$release"
+          tag=$(jq -r .tag_name <<< "$release")
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          for suffix in ubuntu-x64.tar.gz macos-arm64.zip; do
+            name="CodexWeChatBridge-${tag#v}-$suffix"
+            file="packages/$name"
+            hash=$(sha256sum "$file" | cut -d ' ' -f 1)
+            existing=$(jq -r --arg name "$name" '.assets[] | select(.name==$name) | .digest' <<< "$release")
+            if [ -n "$existing" ]; then
+              test "$existing" = "sha256:$hash"
+              continue
+            fi
+            gh api --method POST "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=$name" \
+              -H 'Content-Type: application/octet-stream' --input "$file" | jq -e --arg hash "sha256:$hash" '.digest == $hash'
+          done

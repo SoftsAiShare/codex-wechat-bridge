@@ -1,0 +1,21 @@
+{
+  "name": "codex-wechat",
+  "version": "0.4.1",
+  "description": "Manage a local owner-only WeChat bridge for Codex: pairing, start, stop, status and existing sessions.",
+  "mcpServers": "./.mcp.json",
+  "author": { "name": "codex-wechat-bridge contributors" },
+  "license": "MIT",
+  "interface": {
+    "displayName": "Codex 微信桥接",
+    "shortDescription": "管理网页入口 → 点击「网站」打开状态与设置面板",
+    "longDescription": "【管理网页入口】http://127.0.0.1:8788 — 请点击此页的「网站 / Website」链接直接进入。\n\n重启电脑后：双击桌面「微信桥接管理」，会自动启动管理服务并打开网页，无需先打开 Codex。\n\n页面提供实时连接状态、扫码、启停、已有对话选择、工作目录、模型和执行权限设置。下面的快捷提示词会打开对话，由 Codex 自动启动并打开管理页。",
+    "developerName": "codex-wechat-bridge contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write", "Interactive"],
+    "websiteURL": "http://127.0.0.1:8788",
+    "brandColor": "#17734e",
+    "logo": "./assets/logo.svg",
+    "composerIcon": "./assets/logo.svg",
+    "defaultPrompt": ["打开微信管理网页（自动启动服务）", "查看微信桥接状态", "扫码连接微信"]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "codex-wechat-bridge",
+  "version": "0.9.4",
+  "private": true,
+  "type": "module",
+  "description": "Single-owner WeChat iLink to Codex CLI text bridge",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/SoftsAiShare/codex-wechat-bridge.git" },
+  "homepage": "https://github.com/SoftsAiShare/codex-wechat-bridge#readme",
+  "bugs": { "url": "https://github.com/SoftsAiShare/codex-wechat-bridge/issues" },
+  "files": ["src/", "web/", "plugin/", ".agents/", "test/", "scripts/", ".github/", "start.ps1", "login.ps1", "README.md", "README.en.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md", ".npmrc"],
+  "engines": { "node": ">=22.19" },
+  "scripts": {
+    "start": "node src/cli.mjs start",
+    "login": "node src/cli.mjs login",
+    "doctor": "node src/cli.mjs doctor",
+    "dashboard": "node src/manage.mjs dashboard",
+    "open:dashboard": "node src/open-dashboard.mjs",
+    "install:app": "node scripts/install-app.mjs",
+    "install:plugin": "node scripts/install-plugin.mjs",
+    "test": "node --test",
+    "check:release": "node scripts/check-release.mjs",
+    "build:windows": "npm run check:release && pwsh -NoProfile -File scripts/windows/build.ps1",
+    "pack:release": "npm run check:release && npm pack --ignore-scripts --pack-destination dist"
+  },
+  "dependencies": { "pngjs": "5.0.0", "qrcode": "1.5.4" }
+}

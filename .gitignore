@@ -1,0 +1,17 @@
+node_modules/
+workspace/
+*.log
+*.jsonl
+diagnostics/
+.env
+.env.*
+!.env.example
+state/
+login-qr.png
+dist/
+coverage/
+*.tgz
+credentials*.json
+state.json
+bridge.lock
+*.tmp

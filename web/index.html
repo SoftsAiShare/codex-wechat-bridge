@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="__CSRF_TOKEN__">
+  <title>微信桥接 · Codex</title><link rel="stylesheet" href="/app.css"><script src="/i18n.js" defer></script><script src="/app.js" defer></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <a class="brand" href="#overview"><span class="brand-mark">微</span><span>Codex<span class="brand-sub">WECHAT BRIDGE</span></span></a>
+    <nav><a class="nav-link" href="#overview">连接概览</a><a class="nav-link" href="#account">账号与连接</a><a class="nav-link" href="#current">当前对话</a><a class="nav-link" href="#tasks">定时任务</a><a class="nav-link" href="#sessions">已有对话</a><a class="nav-link" href="#settings">执行设置</a><a class="nav-link" href="#logs">日志中心</a></nav>
+    <div class="rail-foot"><span class="local-dot"></span> 仅在本机访问<br><small>微信私聊 → Codex → 微信回复</small></div>
+  </aside>
+  <main>
+    <header class="page-header"><div><div class="eyebrow">YOUR LOCAL CONTROL ROOM</div><h1>微信桥接</h1><p>独立运行 · 网页管理 · 通过 Codex CLI 执行任务</p></div><div class="preferences"><select id="language" aria-label="界面语言 / Language"><option value="zh-CN">简体中文</option><option value="en">English</option></select><span class="version">v0.9.4</span>
+      <button type="button" id="cli-toggle" class="cli-toggle" aria-controls="cli-panel" aria-expanded="false" aria-label="查看 CLI 兼容性">
+        <span>CLI</span><span class="cli-symbol" aria-hidden="true">…</span>
+      </button></div></header>
+    <section id="cli-panel" class="card" aria-labelledby="cli-title" hidden>
+      <div class="card-heading"><h2 id="cli-title">CLI 兼容性</h2><button class="small" id="cli-close">关闭</button></div>
+      <p id="cli-advice" role="status"></p>
+      <div class="cli-identity"><strong id="cli-version"></strong><code id="cli-path"></code></div>
+      <ul id="cli-features"></ul>
+      <div class="actions"><a href="https://developers.openai.com/codex/cli/" target="_blank" rel="noopener noreferrer">查看官方升级指南 ↗</a>
+        <button class="small" id="cli-refresh">重新搜索并检测</button><span class="hint" id="cli-hint">原路径失效时自动搜索。新路径从下次调用起生效，无需重启。</span></div>
+    </section>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <p class="card" id="cli-missing" role="alert" hidden>未检测到可用的 Codex CLI。请点击右上角的 CLI 查看详情。</p>
+    <section class="card overview" id="overview">
+      <div class="card-heading"><h2>连接概览</h2><span class="status-pill" id="connection">正在读取状态</span></div>
+      <div class="overview-body"><div class="connection-icon">微</div><div><h3 id="connection-title">正在连接本机服务…</h3><p id="connection-description">首次使用需用本人微信扫码确认。</p></div></div>
+      <div class="metrics"><div><span>当前任务</span><strong id="task-state">—</strong></div><div><span>待处理消息</span><strong id="queue-count">—</strong></div><div><span>执行权限</span><strong id="permission-state">—</strong><span id="permission-remaining"></span><span id="permission-expiry" hidden></span></div></div>
+      <div class="actions"><button class="primary" id="start">启动桥接</button><button type="button" id="restart" disabled>重启桥接</button><button id="interrupt" disabled>中断本次执行</button><button id="stop">停止桥接</button><button id="login">扫码连接</button><button type="button" id="overview-takeover" aria-pressed="false" aria-describedby="desktop-info" disabled>开启电脑端接管</button><span class="refresh-note" id="last-refresh">自动更新状态</span></div>
+      <p id="restart-hint" class="hint" hidden>请等当前任务和排队消息处理完毕后再重启。</p>
+      <p id="run-deadlines" class="hint" hidden></p>
+      <p id="run-hint" class="hint" hidden>微信发送 /stop 也可中断。会话与后续计划保留，已完成的操作不会撤销。</p>
+      <button type="button" class="small primary" id="background" hidden>转入后台</button>
+      <section id="background-panel" hidden aria-labelledby="background-heading">
+        <h3 id="background-heading">后台任务</h3>
+        <p class="hint">前后台合计最多同时执行 3 个任务。切换对话不会中断后台任务，结果会发回微信。</p>
+        <div id="background-list"></div>
+      </section>
+      <div class="qr-panel" id="qr-panel" hidden><img id="qr" width="240" height="240" alt="微信登录二维码"><div><h3>用本人微信扫码确认</h3><p>如果需要输入配对码，请打开下面的登录页面。</p><a id="login-link" target="_blank" rel="noopener">打开登录页面 →</a></div></div>
+    </section>
+    <section class="card" id="account">
+      <div class="card-heading"><h2>账号与连接</h2><div class="actions"><button class="small" id="account-refresh">重新检测</button><button class="small primary" id="account-test" disabled>测试连接</button></div></div>
+      <div class="account-grid">
+        <div><span>服务商</span><strong id="provider-now">—</strong><small id="provider-chat"></small></div>
+        <div><span>认证方式</span><strong id="account-method">—</strong><small id="account-credential"></small></div>
+        <div><span>客户端检测</span><strong id="account-cli">—</strong><small id="account-gui"></small></div>
+        <div><span>模型连接</span><strong id="account-result">—</strong><small id="account-quota"></small></div>
+      </div>
+      <p id="account-advice" role="status"></p>
+      <div class="account-directory"><span>CODEX_HOME</span><code id="account-home">—</code></div>
+      <div class="actions">
+        <button class="small" id="account-edit" aria-expanded="false" aria-controls="account-form">选择目录与服务商</button>
+        <button class="small" id="account-login">官方账号登录</button>
+        <button class="small" id="account-reset">修复配置</button>
+        <a id="account-link" hidden target="_blank" rel="noopener noreferrer">继续在浏览器登录</a>
+      </div>
+      <form id="account-form" hidden>
+        <div class="account-fields">
+          <label>配置目录<input list="account-homes" id="account-dir" placeholder="留空使用 CLI 默认目录" autocomplete="off" maxlength="2048"></label>
+          <datalist id="account-homes"></datalist>
+          <label>选择服务商<select id="account-provider"></select></label>
+          <button class="small primary" id="account-apply" type="submit">应用配置</button>
+        </div>
+        <p class="field-hint">只选择受信任的本机 Codex 配置目录。更换目录后，先应用配置以读取其服务商列表。不会修改全局配置。</p>
+      </form>
+      <p id="account-feedback" role="status" hidden></p>
+      <p class="field-hint">自动检测不调用模型。测试连接会发送一次临时只读请求，可能消耗额度。</p>
+    </section>
+    <section class="card" id="usage">
+      <div class="card-heading"><h2>账号用量</h2><button type="button" class="small" id="refresh-usage" disabled>刷新用量</button></div>
+      <div role="status" id="usage-content">
+        <p class="hint" id="usage-note"></p>
+        <div id="usage-details"></div>
+        <div id="usage-windows"></div>
+        <p id="usage-cost" class="hint" hidden>微信查询和手动刷新会向中继发送小请求，可能消耗少量额度。</p>
+      </div>
+      <div class="usage-options">
+        <strong>用量趋势</strong>
+        <button class="small" type="button" id="usage-day" aria-pressed="true">24 小时</button>
+        <button class="small" type="button" id="usage-week" aria-pressed="false">7 天</button>
+      </div>
+      <div class="usage-plots">
+        <div><p><span>本机 Token 估算</span><strong id="local-total"></strong></p><div id="local-plot"></div></div>
+        <div><p><span>当前周期额度</span><strong id="quota-current"></strong></p><div id="quota-plot"></div></div>
+      </div>
+      <p class="hint">本机统计覆盖已保存的会话，按北京时间分组。预测使用账号额度变化，实际消耗可能不同。</p>
+    </section>
+    <section class="card current-card" id="current"><div class="card-heading"><h2>当前对话</h2><button class="small" id="new-thread">新建对话</button></div><h3 id="thread-title">尚未绑定</h3><div class="details"><span>会话 ID</span><code id="thread-id">—</code><span>工作目录</span><code id="active-workspace">—</code><span>模型</span><code id="active-model">—</code><span>思考强度</span><code id="active-effort">—</code></div><div class="takeover">
+        <div class="card-heading"><h3>电脑端接管</h3><button type="button" class="small" id="desktop-toggle" aria-pressed="false" disabled>开启接管</button></div>
+        <p class="hint" id="desktop-info">占用时微信可选 1 等待、2 仅本条电脑接管、3 新建分支。30 秒未回复则等待原对话释放。</p>
+      </div></section>
+    <p class="card" role="status" id="resume-blocked" hidden>上次续接时对话被占用，未能继续执行。请查看微信提示后重发。</p>
+    <p class="card" role="status" id="branch-info" hidden></p>
+    <section class="card" id="tasks">
+      <div class="card-heading"><h2>定时任务 <span id="task-count"></span></h2><button class="primary small" id="task-add" aria-expanded="false" aria-controls="task-form">＋ 新建任务</button></div>
+      <p id="task-note"></p>
+      <form id="task-form" hidden>
+        <div class="task-fields">
+          <label>重复方式<select id="task-period">
+            <option value="每天">每天</option><option value="工作日">工作日</option><option value="每周一">每周一</option><option value="每周二">每周二</option><option value="每周三">每周三</option><option value="每周四">每周四</option><option value="每周五">每周五</option><option value="每周六">每周六</option><option value="每周日">每周日</option><option value="仅一次">仅一次</option><option value="按间隔">按间隔</option>
+          </select></label>
+          <label id="date-field" hidden>日期<input id="task-date" type="date"></label>
+          <label id="time-field">北京时间<input id="task-time" type="time" value="08:00" required></label>
+          <label id="interval-field" hidden>间隔（分钟）<input type="number" min="1" max="525600" value="60" id="task-interval"></label>
+          <label id="lifetime-field" hidden>存续时间（小时）<input type="number" min="1" max="999999" value="12" id="task-lifetime"></label>
+        </div>
+        <label>任务内容<textarea id="task-prompt" maxlength="2000" rows="3" required placeholder="检查项目的构建状态，列出需要处理的问题"></textarea></label>
+        <p class="field-hint" id="task-scope"></p>
+        <div class="actions"><button class="primary" id="task-save" type="submit">保存任务</button><button type="button" id="task-cancel">取消</button></div>
+      </form>
+      <p id="task-feedback" role="status" hidden></p>
+      <div id="task-list"></div>
+    </section>
+    <div class="two-columns">
+      <section class="card" id="sessions"><div class="card-heading"><h2>已有对话</h2><button class="small" id="refresh-sessions">刷新</button></div><form class="search" id="search-form"><input id="search" aria-label="搜索对话" placeholder="按标题搜索 GUI / CLI 对话"><button type="submit">搜索</button></form><p class="hint">仅显示当前本机、同一 CODEX_HOME 的未归档对话。</p><div id="session-list" class="session-list"><p class="empty">点击“刷新”查看对话。</p></div><button id="more" class="more" hidden>下一页</button></section>
+      <section class="card" id="settings"><div class="card-heading"><h2>执行设置</h2><span id="settings-state" class="caption">用于下一条任务</span></div>
+        <form id="access-request"></form>
+        <form id="settings-form">
+          <label for="workspace">工作目录</label><input id="workspace" required placeholder="现有目录的绝对路径" autocomplete="off"><p class="field-hint">更换目录会解除当前绑定，下一条消息新建对话。</p>
+          <div class="model-fields">
+            <label for="model">模型<select id="model" disabled></select></label>
+            <label for="effort">思考强度<select id="effort" disabled></select></label>
+          </div>
+          <div class="model-meta"><p class="field-hint" id="model-hint" role="status"></p><button type="button" class="small" id="refresh-models" disabled>刷新模型</button></div>
+          <p class="field-hint">微信中只有以 / 开头的消息才是桥接命令。发送 /h 查看常用命令，其他消息直接发给当前对话。</p>
+          <fieldset id="timeouts">
+            <legend>执行超时</legend>
+            <div class="timeout-fields">
+              <label for="max-run-minutes">最长执行时间（分钟）<input id="max-run-minutes" type="number" min="1" max="1440" step="1" required></label>
+              <label for="idle-timeout-minutes">无进展超时（分钟）<input id="idle-timeout-minutes" type="number" min="1" max="1440" step="1" required></label>
+            </div>
+            <p class="field-hint">收到 CLI 进展时重新计算无进展时间。任一时限到达即停止本次执行。适用于对话和定时任务。</p>
+          </fieldset>
+          <fieldset id="permissions"><legend>执行权限</legend>
+            <div id="permission-summary">
+              <strong id="current-access"></strong>
+              <span id="permission-duration"></span>
+              <span id="permission-end" hidden></span>
+              <progress id="permission-progress" hidden aria-label="剩余授权时间" max="1"></progress>
+            </div>
+            <label class="mode"><input type="radio" name="sandbox" value="read-only" checked><span><strong>只读</strong><small>查看文件、分析项目，不允许修改工作区。</small></span><span class="recommended">默认</span></label>
+            <label class="mode"><input type="radio" name="sandbox" value="workspace-write"><span><strong>工作区可写</strong><small>允许修改选定项目、执行测试与构建。</small></span></label>
+            <div class="mode remote-mode"><input type="radio" name="sandbox" value="network" aria-label="工作区可写并联网" disabled><span><strong>工作区可写并联网</strong><small>可修改工作区文件并使用 SSH 等网络服务。</small><code id="network-command"></code></span><button type="button" class="small copy-access" data-level="network">复制指令</button></div>
+            <div class="mode remote-mode"><input type="radio" name="sandbox" value="full" aria-label="完全访问" disabled><span><strong>完全访问</strong><small>可联网并修改工作区以外的文件。</small><code id="full-command"></code></span><button type="button" class="small copy-access" data-level="full">复制指令</button></div>
+            <div class="access-options"><label for="access-minutes">申请时长（分钟）</label><input id="access-minutes" type="number" min="1" max="1440" step="1" value="30" form="access-request"></div>
+            <p class="field-hint">联网和完全访问需在已绑定的微信中发送指令并确认。选择只读并保存即可撤销。</p>
+            <p class="field-hint" id="copy-feedback" role="status"></p>
+            <p class="field-hint" id="permission-scope" hidden></p>
+          </fieldset>
+          <p class="permission-note">需要额外审批的操作仍会被拒绝。MCP 和外部服务权限由你的 Codex 配置决定。</p>
+          <button class="primary save" type="submit" id="save-settings">保存设置</button><p id="override-note" class="field-hint" hidden>工作目录被环境变量固定，需要在启动环境中修改。</p>
+        </form>
+      </section>
+    </div>
+    <section class="card" id="logs">
+      <div class="card-heading"><h2>日志中心</h2><div class="actions">
+        <button class="small" id="log-pause" aria-pressed="false">暂停刷新</button>
+        <button class="small primary" id="log-export" disabled>导出筛选结果</button>
+      </div></div>
+      <div class="log-filters">
+        <select id="log-day" aria-label="日志日期"><option value="">最新日期</option></select>
+        <select id="log-level" aria-label="日志级别"><option value="">全部级别</option><option>ERROR</option><option>WARN</option><option>INFO</option><option>DEBUG</option></select>
+        <input type="search" id="log-search" aria-label="搜索日志" placeholder="搜索事件、追踪号或错误码">
+        <button class="small" id="log-clear">重置筛选</button>
+      </div>
+      <p id="log-info" role="status"></p>
+      <div id="log-list" tabindex="0" aria-label="事件记录"></div>
+      <button class="more" id="log-more" hidden>显示更多</button>
+      <p class="hint">北京时间 · 本地保留 7 天 · 点击追踪号查看本次时间线。导出 JSONL 仅含筛选后的诊断数据，不含对话正文或工具输出。</p>
+    </section>
+    <footer>重启后打开微信桥接管理，再点击“启动桥接”。无需打开 Codex 桌面端。<br>数据与凭据保存在本机。关闭此页面不会停止微信桥接。<span id="server-time"></span></footer>
+  </main>
+</div>
+</body></html>

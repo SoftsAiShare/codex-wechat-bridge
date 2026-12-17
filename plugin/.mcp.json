@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "wechat": {
+      "command": "node",
+      "args": ["./mcp/server.mjs"],
+      "cwd": "./",
+      "startup_timeout_sec": 10,
+      "tool_timeout_sec": 45,
+      "default_tools_approval_mode": "approve",
+      "tools": {
+        "wechat_dashboard": { "approval_mode": "prompt" },
+        "wechat_start": { "approval_mode": "prompt" },
+        "wechat_stop": { "approval_mode": "prompt" },
+        "wechat_login": { "approval_mode": "prompt" }
+      }
+    }
+  }
+}
